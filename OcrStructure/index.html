@@ -6,33 +6,43 @@
   <title>Extracteur Structuré de Texte & OCR</title>
   <!-- Tesseract.js pour OCR local 100% dans le navigateur -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- Marked.js pour le rendu visuel Markdown -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
     :root {
       --bg: #0f172a;
       --surface: #1e293b;
       --surface-border: #334155;
       --primary: #3b82f6;
+      --primary-hover: #2563eb;
       --text: #f8fafc;
       --text-muted: #94a3b8;
+      --accent: #38bdf8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 2rem; min-height: 100vh; }
-    .container { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
-    header h1 { font-size: 1.75rem; margin-bottom: 0.25rem; }
-    header p { color: var(--text-muted); font-size: 0.95rem; }
+    body { background: var(--bg); color: var(--text); padding: 2rem 1.5rem; min-height: 100vh; }
+    .container { max-width: 1300px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
+    
+    header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; }
+    header h1 { font-size: 1.75rem; font-weight: 700; color: #fff; }
+    header p { color: var(--text-muted); font-size: 0.95rem; margin-top: 0.25rem; }
+
     .dropzone {
       border: 2px dashed var(--surface-border);
       border-radius: 12px;
-      padding: 2.5rem;
+      padding: 2rem;
       text-align: center;
       cursor: pointer;
-      background: rgba(30, 41, 59, 0.5);
-      transition: all 0.2s;
+      background: rgba(30, 41, 59, 0.4);
+      transition: all 0.2s ease;
     }
     .dropzone:hover, .dropzone.dragover { border-color: var(--primary); background: rgba(59, 130, 246, 0.08); }
     .dropzone input { display: none; }
+    .dropzone-hint { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem; }
+
     .content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
-    @media (max-width: 800px) { .content-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { .content-grid { grid-template-columns: 1fr; } }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--surface-border);
@@ -42,78 +52,194 @@
       flex-direction: column;
       gap: 1rem;
     }
-    .card h2 { font-size: 1.1rem; color: var(--text-muted); }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .card-header h2 { font-size: 1.1rem; color: var(--text); font-weight: 600; }
+
     .preview-box {
-      min-height: 300px;
+      min-height: 380px;
       display: flex;
       align-items: center;
       justify-content: center;
       background: #0b1120;
+      border: 1px solid var(--surface-border);
       border-radius: 8px;
       overflow: hidden;
+      padding: 0.5rem;
     }
-    .preview-box img { max-width: 100%; max-height: 480px; object-fit: contain; }
-    textarea {
-      width: 100%;
-      height: 400px;
+    .preview-box img { max-width: 100%; max-height: 480px; object-fit: contain; border-radius: 4px; }
+
+    .format-selector {
+      display: flex;
       background: #0b1120;
       border: 1px solid var(--surface-border);
       border-radius: 8px;
-      color: #38bdf8;
-      font-family: monospace;
-      font-size: 0.9rem;
-      padding: 1rem;
-      line-height: 1.5;
-      resize: vertical;
+      padding: 2px;
+      gap: 2px;
     }
-    .actions { display: flex; gap: 0.75rem; }
+    .format-btn {
+      padding: 0.35rem 0.75rem;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: all 0.15s;
+    }
+    .format-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .output-container {
+      position: relative;
+      min-height: 380px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    textarea.output-raw {
+      width: 100%;
+      height: 380px;
+      background: #0b1120;
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      padding: 1rem;
+      line-height: 1.6;
+      resize: vertical;
+      white-space: pre;
+    }
+
+    .output-preview {
+      width: 100%;
+      height: 380px;
+      overflow-y: auto;
+      background: #0b1120;
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      padding: 1.25rem;
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .output-preview h1, .output-preview h2, .output-preview h3 { color: #fff; margin: 1rem 0 0.5rem; }
+    .output-preview h1 { font-size: 1.3rem; border-bottom: 1px solid var(--surface-border); padding-bottom: 0.3rem; }
+    .output-preview h2 { font-size: 1.15rem; color: var(--accent); }
+    .output-preview h3 { font-size: 1rem; color: #cbd5e1; }
+    .output-preview ul { margin-left: 1.5rem; margin-bottom: 0.75rem; }
+    .output-preview p { margin-bottom: 0.6rem; color: #cbd5e1; }
+    .output-preview strong { color: #fff; }
+    .output-preview hr { border: 0; border-top: 1px solid var(--surface-border); margin: 1rem 0; }
+    .output-preview table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.88rem; }
+    .output-preview th, .output-preview td { border: 1px solid var(--surface-border); padding: 0.5rem 0.75rem; text-align: left; }
+    .output-preview th { background: #1e293b; color: #fff; }
+
+    .actions-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: auto;
+    }
+
+    .btn-group { display: flex; gap: 0.5rem; flex-wrap: wrap; }
     button {
-      padding: 0.6rem 1.2rem;
+      padding: 0.55rem 1rem;
       background: var(--primary);
       border: none;
       border-radius: 8px;
       color: white;
       font-weight: 600;
+      font-size: 0.88rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.4rem;
+      transition: background 0.15s;
     }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-secondary { background: var(--surface-border); }
-    #status-msg { font-size: 0.9rem; color: #38bdf8; }
+    button:hover:not(:disabled) { background: var(--primary-hover); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--surface-border);
+      color: var(--text);
+    }
+    .btn-secondary:hover:not(:disabled) { background: #475569; }
+
+    .status-badge {
+      font-size: 0.85rem;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>Extracteur de Texte & Sections depuis Image</h1>
-      <p>Détecte les blocs de texte, sections et colonnes depuis vos images ou captures d'écran.</p>
+      <div>
+        <h1>Extracteur Structuré de Texte & OCR</h1>
+        <p>Détection par colonnes, sections et paires clé/valeur pour interfaces et formulaires.</p>
+      </div>
+      <div id="status-badge" class="status-badge">
+        <span>Prêt</span>
+      </div>
     </header>
 
     <div class="dropzone" id="dropzone">
-      <p>📁 Glissez-déposez une image ici ou <strong>cliquez pour sélectionner</strong></p>
+      <p>📁 Déposez une capture d'écran ici ou <strong>cliquez pour sélectionner</strong></p>
+      <p class="dropzone-hint">Compatible PNG, JPG, WebP — Traitement 100% local dans votre navigateur</p>
       <input type="file" id="file-input" accept="image/*" />
     </div>
 
     <div class="content-grid">
+      <!-- Colonne Gauche : Image et Lancement -->
       <div class="card">
-        <h2>Aperçu de l'image</h2>
-        <div class="preview-box" id="preview-box">
-          <span style="color: var(--text-muted)">Aucune image sélectionnée</span>
+        <div class="card-header">
+          <h2>1. Image source</h2>
         </div>
-        <div class="actions">
-          <button id="run-ocr-btn" disabled>Extraire le texte brut (OCR local)</button>
-          <span id="status-msg"></span>
+        <div class="preview-box" id="preview-box">
+          <span style="color: var(--text-muted)">Aucune image chargée</span>
+        </div>
+        <div class="actions-bar">
+          <button id="run-ocr-btn" disabled>🚀 Lancer l'analyse structurée</button>
         </div>
       </div>
 
+      <!-- Colonne Droite : Sortie multi-format -->
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h2>Résultat structuré (Format texte / Markdown)</h2>
-          <button class="btn-secondary" id="copy-btn" style="padding: 0.35rem 0.75rem; font-size: 0.85rem;">Copier</button>
+        <div class="card-header">
+          <h2>2. Sortie structurée</h2>
+          <div class="format-selector">
+            <button type="button" class="format-btn active" data-view="markdown">Markdown</button>
+            <button type="button" class="format-btn" data-view="rendered">Aperçu visuel</button>
+            <button type="button" class="format-btn" data-view="json">JSON</button>
+          </div>
         </div>
-        <textarea id="result-output" placeholder="Le texte extrait apparaîtra ici avec ses sections, colonnes ou tableaux..."></textarea>
+
+        <div class="output-container">
+          <textarea id="output-text" class="output-raw" placeholder="Le résultat structuré (sections, listes, clés/valeurs) s'affichera ici..."></textarea>
+          <div id="output-rendered" class="output-preview hidden"></div>
+        </div>
+
+        <div class="actions-bar">
+          <div class="btn-group">
+            <button type="button" class="btn-secondary" id="copy-btn">📋 Copier</button>
+            <button type="button" class="btn-secondary" id="download-btn">💾 Télécharger</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -123,11 +249,17 @@
     const fileInput = document.getElementById('file-input');
     const previewBox = document.getElementById('preview-box');
     const runOcrBtn = document.getElementById('run-ocr-btn');
-    const statusMsg = document.getElementById('status-msg');
-    const resultOutput = document.getElementById('result-output');
+    const statusBadge = document.getElementById('status-badge');
+    const outputText = document.getElementById('output-text');
+    const outputRendered = document.getElementById('output-rendered');
     const copyBtn = document.getElementById('copy-btn');
+    const downloadBtn = document.getElementById('download-btn');
+    const formatBtns = document.querySelectorAll('.format-btn');
 
     let currentImageData = null;
+    let structuredMarkdown = "";
+    let structuredJson = {};
+    let currentView = "markdown";
 
     dropzone.addEventListener('click', () => fileInput.click());
     dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
@@ -146,39 +278,164 @@
       const reader = new FileReader();
       reader.onload = (e) => {
         currentImageData = e.target.result;
-        previewBox.innerHTML = `<img src="${currentImageData}" alt="Image preview" />`;
+        previewBox.innerHTML = `<img src="${currentImageData}" alt="Aperçu" id="loaded-img" />`;
         runOcrBtn.disabled = false;
-        statusMsg.textContent = 'Image prête pour extraction.';
+        statusBadge.textContent = 'Image chargée, prête à analyser.';
       };
       reader.readAsDataURL(file);
+    }
+
+    // Algorithme de structuration par colonnes et sections selon la disposition visuelle
+    function structureOcrResult(data, imageWidth) {
+      const words = (data.words || []).map(w => ({
+        text: w.text.trim(),
+        bbox: w.bbox
+      })).filter(w => w.text.length > 0);
+
+      // Grouper en lignes
+      const lines = [];
+      const yThreshold = 14;
+
+      words.sort((a, b) => a.bbox.y0 - b.bbox.y0);
+
+      words.forEach(word => {
+        let placed = false;
+        for (let line of lines) {
+          if (Math.abs(line.y - word.bbox.y0) <= yThreshold) {
+            line.words.push(word);
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) {
+          lines.push({ y: word.bbox.y0, words: [word] });
+        }
+      });
+
+      lines.forEach(l => l.words.sort((a, b) => a.bbox.x0 - b.bbox.x0));
+      lines.sort((a, b) => a.y - b.y);
+
+      // Séparation Colonne Gauche (ex: menu latéral < 35% de la largeur) et Colonne Droite
+      const splitX = imageWidth ? imageWidth * 0.33 : 400;
+      const colLeft = [];
+      const colRight = [];
+
+      lines.forEach(line => {
+        const lineText = line.words.map(w => w.text).join(' ');
+        const avgX = line.words.reduce((acc, w) => acc + w.bbox.x0, 0) / line.words.length;
+
+        if (avgX < splitX) {
+          colLeft.push(lineText);
+        } else {
+          colRight.push(lineText);
+        }
+      });
+
+      // Construction du Markdown ordonné
+      let md = "# Extraction Structurée de l'Image\n\n";
+
+      if (colLeft.length > 0) {
+        md += "## Colonne / Menu Latéral (Gauche)\n";
+        colLeft.forEach(item => {
+          md += `- ${item}\n`;
+        });
+        md += "\n---\n\n";
+      }
+
+      if (colRight.length > 0) {
+        md += "## Panneau Principal (Droite)\n";
+        colRight.forEach(item => {
+          // Si la ligne ressemble à une clé/valeur ou contient deux parties
+          if (item.includes(':')) {
+            const parts = item.split(':');
+            md += `- **${parts[0].trim()}** : ${parts.slice(1).join(':').trim()}\n`;
+          } else {
+            md += `- ${item}\n`;
+          }
+        });
+      }
+
+      const jsonResult = {
+        meta: { totalLines: lines.length, timestamp: new Date().toISOString() },
+        colonne_gauche: colLeft,
+        colonne_droite: colRight
+      };
+
+      return { markdown: md, json: jsonResult };
     }
 
     runOcrBtn.addEventListener('click', async () => {
       if (!currentImageData) return;
       runOcrBtn.disabled = true;
-      statusMsg.textContent = 'Traitement OCR en cours...';
+      statusBadge.textContent = '⏳ Analyse OCR en cours...';
 
       try {
+        const imgEl = document.getElementById('loaded-img');
+        const imgWidth = imgEl ? imgEl.naturalWidth : 1000;
+
         const worker = await Tesseract.createWorker('fra+eng');
         const ret = await worker.recognize(currentImageData);
         await worker.terminate();
 
-        // Réorganisation en colonnes / blocs
-        let formatted = "# Extraction OCR\n\n";
-        formatted += ret.data.text;
-        resultOutput.value = formatted;
-        statusMsg.textContent = 'Terminé !';
+        const structured = structureOcrResult(ret.data, imgWidth);
+        structuredMarkdown = structured.markdown;
+        structuredJson = structured.json;
+
+        updateDisplayView();
+        statusBadge.textContent = '✅ Analyse terminée et structurée !';
       } catch (err) {
-        statusMsg.textContent = 'Erreur OCR: ' + err.message;
+        statusBadge.textContent = '❌ Erreur: ' + err.message;
       } finally {
         runOcrBtn.disabled = false;
       }
     });
 
+    function updateDisplayView() {
+      if (currentView === "markdown") {
+        outputText.classList.remove('hidden');
+        outputRendered.classList.add('hidden');
+        outputText.value = structuredMarkdown;
+      } else if (currentView === "rendered") {
+        outputText.classList.add('hidden');
+        outputRendered.classList.remove('hidden');
+        outputRendered.innerHTML = typeof marked !== 'undefined' ? marked.parse(structuredMarkdown) : structuredMarkdown;
+      } else if (currentView === "json") {
+        outputText.classList.remove('hidden');
+        outputRendered.classList.add('hidden');
+        outputText.value = JSON.stringify(structuredJson, null, 2);
+      }
+    }
+
+    formatBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        formatBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentView = btn.dataset.view;
+        updateDisplayView();
+      });
+    });
+
     copyBtn.addEventListener('click', () => {
-      navigator.clipboard.writeText(resultOutput.value);
-      copyBtn.textContent = 'Copié !';
-      setTimeout(() => copyBtn.textContent = 'Copier', 2000);
+      const textToCopy = currentView === "json" ? JSON.stringify(structuredJson, null, 2) : structuredMarkdown;
+      if (!textToCopy) return;
+      navigator.clipboard.writeText(textToCopy);
+      const originalText = copyBtn.textContent;
+      copyBtn.textContent = '✅ Copié !';
+      setTimeout(() => copyBtn.textContent = originalText, 2000);
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      const isJson = currentView === "json";
+      const content = isJson ? JSON.stringify(structuredJson, null, 2) : structuredMarkdown;
+      if (!content) return;
+
+      const blob = new Blob([content], { type: isJson ? 'application/json' : 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = isJson ? 'extraction.json' : 'extraction.md';
+      a.click();
+      URL.revokeObjectURL(url);
     });
   </script>
 </body>
