@@ -1,0 +1,50 @@
+# Extraction Structurée de l'Image (Fenêtre Settings)
+
+## 1. En-tête
+- Titre : Settings
+- Action : Bouton fermer (×)
+
+---
+
+## 2. Barre latérale gauche (Menu de navigation)
+- Champ de recherche : Search
+
+### Section Compte
+- Account [Sélectionné]
+- Billing
+
+### Section Préférences & Personnalisation
+- Appearance
+- Your Claude
+- Capabilities
+- Notifications
+- Privacy
+- Wellbeing
+
+### Section Outils & Intégrations
+- Plugins
+- Code
+
+### Section Applications
+- Desktop app
+
+---
+
+## 3. Panneau principal (Contenu : Section "Account")
+
+### Sous-section : Profile
+- **Profile photo** :
+  - Description : PNG, JPEG, or WebP, up to 10MB.
+  - Avatar / Badge : "B"
+- **Full name** : bb
+- **What should Claude call you?** : bb
+- **What best describes your work?** : Engineering [Menu déroulant]
+- **Organization ID** : 91f2d8de-8322-4703-8037-711a074cc09e [Bouton copier]
+
+### Sous-section : Where you’re logged in
+- Action : Bouton "Log out of all devices"
+- Tableau des sessions actives :
+
+| Device | Location | Signed in | Last active |
+| :--- | :--- | :--- | :--- |
+| Firefox (Ubuntu) | Toulon, Provence-Alpes-C... | Nov 28, 4:59 PM | Nov 28, 4:59 PM |

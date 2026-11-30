@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suivi des Trainings</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div>
+        <h1>Suivi des Trainings</h1>
+        <p class="subtitle">Vos formations enregistrées localement dans votre navigateur</p>
+      </div>
+      <div class="stats" id="stats">
+        <span class="stat-pill">Total : <strong id="stat-total">0</strong></span>
+        <span class="stat-pill stat-inscrit">Inscrit : <strong id="stat-inscrit">0</strong></span>
+        <span class="stat-pill stat-en-cours">En cours : <strong id="stat-en-cours">0</strong></span>
+        <span class="stat-pill stat-fini">Fini : <strong id="stat-fini">0</strong></span>
+      </div>
+    </header>
+
+    <section class="card form-card">
+      <h2 id="form-title">Ajouter un training</h2>
+      <form id="training-form">
+        <input type="hidden" id="editing-id" value="" />
+        <div class="form-grid">
+          <div class="field">
+            <label for="name">Nom du training *</label>
+            <input type="text" id="name" placeholder="Ex : Architecture Cloud GCP" required />
+          </div>
+          <div class="field">
+            <label for="date">Date</label>
+            <input type="date" id="date" />
+          </div>
+          <div class="field">
+            <label for="status">Statut</label>
+            <select id="status">
+              <option value="inscrit">Inscrit</option>
+              <option value="en_cours">En cours</option>
+              <option value="fini">Fini</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="link">Lien</label>
+            <input type="url" id="link" placeholder="https://..." />
+          </div>
+          <div class="field field-full">
+            <label for="description">Description</label>
+            <textarea id="description" rows="2" placeholder="Notes, objectifs, prérequis..."></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="submit-btn">Ajouter</button>
+          <button type="button" class="btn btn-secondary hidden" id="cancel-edit-btn">Annuler</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card list-card">
+      <div class="toolbar">
+        <input type="search" id="search-input" placeholder="Rechercher un training..." />
+        <div class="filter-tabs" role="tablist" aria-label="Filtrer par statut">
+          <button type="button" class="filter-btn active" data-filter="all">Tous</button>
+          <button type="button" class="filter-btn" data-filter="inscrit">Inscrit</button>
+          <button type="button" class="filter-btn" data-filter="en_cours">En cours</button>
+          <button type="button" class="filter-btn" data-filter="fini">Fini</button>
+        </div>
+      </div>
+
+      <div id="empty-state" class="empty-state hidden">
+        Aucun training enregistré pour le moment.
+      </div>
+
+      <ul id="training-list" class="training-list"></ul>
+    </section>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

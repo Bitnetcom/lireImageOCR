@@ -1,0 +1,7 @@
+# Fichiers temporaires ou logs
+*.log
+.DS_Store
+Thumbs.db
+
+# Archives de sauvegardes créées par backup.sh
+*.tar.gz
